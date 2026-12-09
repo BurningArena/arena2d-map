@@ -355,7 +355,7 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
       var c=document.createElement("input"); c.type="checkbox"; c.checked=true; c.onchange=function(){ layers.mob[id]=c.checked; draw(); };
       var sw=document.createElement("span"); sw.className="sw2"; sw.style.background=mobCol(id); sw.style.transform="rotate(45deg) scale(.8)";
       var w=document.createElement("span"); w.style.cssText="display:flex;flex-direction:column;line-height:1.25";
-      var n=document.createElement("span"); n.textContent=m[0]; n.className="mname"; n.title="Показать лут"; n.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); openMob(id); });
+      var n=document.createElement("span"); n.textContent=m[0]; n.className="mname"; n.title="Показать лут"; n.addEventListener("click",function(e){ e.preventDefault(); e.stopPropagation(); openMob(id,true); });
       var b=document.createElement("span"); b.textContent="Уровень "+m[1]+" · "+(m[2]?"агрессивный":"неагрессивный")+" · HP "+m[3]; b.style.cssText="font-size:11px;color:var(--muted)";
       w.append(n,b);
       var ct=document.createElement("span"); ct.className="cnt"; ct.textContent=tot;
@@ -366,7 +366,13 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
   function fmtP(p){ return p==null?"квест":(p>=1?(+p.toFixed(1))+"%":(+p.toFixed(2))+"%"); }
   function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
   var card=document.getElementById("mcard");
-  function openMob(id){ selMob=id; var m=MOB.t[id], d=(MOB.d&&MOB.d[id])||[], sp=MOB.s.filter(function(s){return s[0]===id;}), tot=0; sp.forEach(function(s){tot+=s[3];});
+  function showMob(id){ var sp=MOB.s.filter(function(s){return s[0]===id;}); if(!sp.length) return;
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; sp.forEach(function(s){ x0=Math.min(x0,s[1]); x1=Math.max(x1,s[1]); y0=Math.min(y0,s[2]); y1=Math.max(y1,s[2]); });
+    var padL=(card.classList.contains("on")&&W>700)?card.offsetWidth+90:60, pad=60, aw=Math.max(100,W-padL-pad), ah=Math.max(100,H-2*pad);
+    var bw=Math.max(40,x1-x0), bh=Math.max(40,(y1-y0)*YR);
+    var s=Math.min(aw/bw,ah/bh,3); view.scale=Math.max(minScale(),s);
+    view.x=padL+aw/2-(x0+x1)/2*view.scale; view.y=pad+ah/2-(y0+y1)/2*YR*view.scale; marker=null; draw(); }
+  function openMob(id,fly){ selMob=id; var m=MOB.t[id], d=(MOB.d&&MOB.d[id])||[], sp=MOB.s.filter(function(s){return s[0]===id;}), tot=0; sp.forEach(function(s){tot+=s[3];});
     d=d.slice().sort(function(a,b){ return (b[2]==null?-1:b[2])-(a[2]==null?-1:a[2]); });
     var q=lootQ.toLowerCase(), h='<button class="x" aria-label="Закрыть">×</button><h3>'+esc(m[0])+'</h3>'+
       '<div class="meta">Уровень '+m[1]+' · '+(m[2]?'агрессивный':'неагрессивный')+' · HP '+m[3]+' · опыт '+m[4]+' · на карте '+tot+'</div>'+
@@ -378,7 +384,7 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
     card.innerHTML=h; card.classList.add("on"); card.scrollTop=0;
     card.querySelector(".x").onclick=closeMob;
     card.querySelectorAll(".spl a").forEach(function(a){ a.onclick=function(){ var s=sp[+a.dataset.i]; flyTo(s[1],s[2]); }; });
-    draw(); }
+    if(fly) showMob(id); else draw(); }
   function closeMob(){ selMob=null; card.classList.remove("on"); draw(); }
   document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&selMob!=null) closeMob(); });
   function flyTo(x,y){ marker={x:x,y:y}; var s=Math.max(view.scale,2.4); view.scale=s; view.x=W/2-x*s; view.y=H/2-y*YR*s; draw(); }
@@ -395,7 +401,7 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
           var div=document.createElement("div"); div.innerHTML='<div class="it">'+esc(n)+'</div>'+arr.map(function(a){ var m=MOB.t[a[0]]; return '<a data-id="'+a[0]+'">'+esc(m[0])+'</a> ('+m[1]+' ур.) — '+fmtP(a[1][2]); }).join('<br>');
           res.append(div); });
         if(names.length>12){ var more=document.createElement("div"); more.style.color="var(--muted)"; more.textContent="…и ещё "+(names.length-12)+" предметов, уточните запрос"; res.append(more); }
-        res.querySelectorAll("a[data-id]").forEach(function(a){ a.onclick=function(){ openMob(+a.dataset.id); }; });
+        res.querySelectorAll("a[data-id]").forEach(function(a){ a.onclick=function(){ openMob(+a.dataset.id,true); }; });
       }
       if(selMob!=null) openMob(selMob); else draw(); }
     inp.addEventListener("input",run);
@@ -405,7 +411,7 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
     ctx.font="600 "+(lab&&view.scale>2?12:10)+"px "+col("--font"); ctx.textAlign="left"; ctx.textBaseline="middle"; ctx.lineJoin="round";
     for(var i=0;i<MOB.s.length;i++){ var s=MOB.s[i]; if(!layers.mob[s[0]]) continue;
       var X=sx(s[1]),Y=sy(s[2]); if(X<-20||X>W+20||Y<-20||Y>H+20) continue;
-      var dim=lootHit&&!lootHit[s[0]], sel=selMob===s[0]||(lootHit&&lootHit[s[0]]);
+      var dim=lootHit?!lootHit[s[0]]:(selMob!=null&&s[0]!==selMob), sel=selMob===s[0]||(lootHit&&lootHit[s[0]]);
       ctx.globalAlpha=dim?.18:1;
       if(sel&&!dim){ ctx.strokeStyle=col("--marker"); ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(X,Y,r+5,0,6.2832); ctx.stroke(); }
       ctx.fillStyle=mobCol(s[0]); ctx.strokeStyle="#fff"; ctx.lineWidth=1.3;
