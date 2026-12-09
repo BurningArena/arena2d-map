@@ -59,7 +59,7 @@
   .overlay{position:absolute;bottom:12px;left:max(12px,env(safe-area-inset-left,0px));
     background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:8px;
     padding:6px 10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
-  .mcard{position:absolute;left:max(64px,calc(env(safe-area-inset-left,0px) + 64px));top:12px;width:320px;max-width:calc(100% - 80px);max-height:calc(100% - 70px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px 14px;display:none;z-index:5}
+  .mcard{position:absolute;right:12px;top:12px;width:320px;max-width:calc(100% - 80px);max-height:calc(100% - 70px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px 14px;display:none;z-index:5}
   .mcard.on{display:block}
   .mcard h3{margin:0 24px 2px 0;font-size:16px}
   .mcard .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:4px}
@@ -368,7 +368,7 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
   var card=document.getElementById("mcard");
   function showMob(id){ var sp=MOB.s.filter(function(s){return s[0]===id;}); if(!sp.length) return;
     var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; sp.forEach(function(s){ x0=Math.min(x0,s[1]); x1=Math.max(x1,s[1]); y0=Math.min(y0,s[2]); y1=Math.max(y1,s[2]); });
-    var padL=(card.classList.contains("on")&&W>700)?card.offsetWidth+90:60, pad=60, aw=Math.max(100,W-padL-pad), ah=Math.max(100,H-2*pad);
+    var padR=(card.classList.contains("on")&&W>700)?card.offsetWidth+40:60, padL=70, pad=60, aw=Math.max(100,W-padL-padR), ah=Math.max(100,H-2*pad);
     var bw=Math.max(40,x1-x0), bh=Math.max(40,(y1-y0)*YR);
     var s=Math.min(aw/bw,ah/bh,3); view.scale=Math.max(minScale(),s);
     view.x=padL+aw/2-(x0+x1)/2*view.scale; view.y=pad+ah/2-(y0+y1)/2*YR*view.scale; marker=null; draw(); }
