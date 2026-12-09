@@ -61,10 +61,11 @@
   .overlay{position:absolute;bottom:12px;left:max(12px,env(safe-area-inset-left,0px));
     background:color-mix(in srgb,var(--panel) 90%,transparent);border:1px solid var(--line);border-radius:8px;
     padding:6px 10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
-  .mcard{position:absolute;right:12px;top:12px;width:320px;max-width:calc(100% - 80px);max-height:calc(100% - 70px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px 14px;display:none;z-index:5}
+  .mcard{box-sizing:border-box;position:absolute;right:12px;top:12px;width:320px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);min-width:220px;min-height:140px;resize:both;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:12px 14px;display:none;z-index:5}
   .mcard.on{display:block}
-  .mcard h3{margin:0 24px 2px 0;font-size:16px}
-  .mcard .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:4px}
+  .mcard h3{margin:-12px -14px 2px;padding:12px 38px 2px 14px;font-size:16px;cursor:move;user-select:none;touch-action:none}
+  .mcard h3::before{content:"⠿ ";color:var(--muted);font-weight:400}
+  .mcard .x{position:absolute;z-index:2;right:8px;top:6px;border:0;background:none;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:4px}
   .mcard .meta{font-size:12px;color:var(--muted);margin-bottom:8px}
   .mcard table{width:100%;border-collapse:collapse;font-size:12.5px}
   .mcard td{padding:3px 2px;border-top:1px solid var(--line);vertical-align:top}
@@ -370,7 +371,7 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
   var card=document.getElementById("mcard");
   function showMob(id){ var sp=MOB.s.filter(function(s){return s[0]===id;}); if(!sp.length) return;
     var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; sp.forEach(function(s){ x0=Math.min(x0,s[1]); x1=Math.max(x1,s[1]); y0=Math.min(y0,s[2]); y1=Math.max(y1,s[2]); });
-    var padR=(card.classList.contains("on")&&W>700)?card.offsetWidth+40:60, padL=70, pad=60, aw=Math.max(100,W-padL-padR), ah=Math.max(100,H-2*pad);
+    var padR=60, padL=70, pad=60; if(card.classList.contains("on")&&W>700){ var cl=card.offsetLeft, cw=card.offsetWidth; if(cl+cw/2>W/2) padR=Math.max(60,W-cl+30); else padL=Math.max(70,cl+cw+30); } var aw=Math.max(100,W-padL-padR), ah=Math.max(100,H-2*pad);
     var bw=Math.max(40,x1-x0), bh=Math.max(40,(y1-y0)*YR);
     var s=Math.min(aw/bw,ah/bh,3); view.scale=Math.max(minScale(),s);
     view.x=padL+aw/2-(x0+x1)/2*view.scale; view.y=pad+ah/2-(y0+y1)/2*YR*view.scale; marker=null; draw(); }
@@ -383,10 +384,29 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
     else { h+='<table>'; d.forEach(function(x){ var hl=q&&x[0].toLowerCase().indexOf(q)>=0;
         h+='<tr'+(hl?' class="hl"':'')+'><td>'+esc(x[0])+(x[1]!=="1"?' <span style="color:var(--muted)">×'+esc(x[1])+'</span>':'')+'</td><td class="n'+(x[2]==null?' q':'')+'">'+fmtP(x[2])+'</td></tr>'; }); h+='</table>'; }
     h+='<div class="sec">Где живёт</div><div class="spl">'+sp.map(function(s,i){ return '<a data-i="'+i+'">'+s[1]+', '+s[2]+'</a> ×'+s[3]; }).join(' · ')+'</div>';
-    card.innerHTML=h; card.classList.add("on"); card.scrollTop=0;
+    card.innerHTML=h; card.classList.add("on"); card.scrollTop=0; placeCard(); dragCard();
     card.querySelector(".x").onclick=closeMob;
     card.querySelectorAll(".spl a").forEach(function(a){ a.onclick=function(){ var s=sp[+a.dataset.i]; flyTo(s[1],s[2]); }; });
     if(fly) showMob(id); else draw(); }
+  // card position/size: remembered per browser
+  var CK="arena_mcard";
+  function placeCard(){ var st=null; try{ st=JSON.parse(localStorage.getItem(CK)||"null"); }catch(e){}
+    if(!st) return; var pw=card.parentNode.clientWidth, ph=card.parentNode.clientHeight;
+    if(st.w) card.style.width=Math.min(st.w,pw-24)+"px"; if(st.h) card.style.height=Math.min(st.h,ph-24)+"px";
+    if(st.x!=null){ var w=card.offsetWidth, hh=card.offsetHeight;
+      card.style.left=Math.max(0,Math.min(st.x,pw-w))+"px"; card.style.top=Math.max(0,Math.min(st.y,ph-40))+"px"; card.style.right="auto"; } }
+  function saveCard(){ try{ var st=JSON.parse(localStorage.getItem(CK)||"{}")||{}; st.w=card.offsetWidth; st.h=card.style.height?card.offsetHeight:null;
+    if(card.style.left){ st.x=card.offsetLeft; st.y=card.offsetTop; } localStorage.setItem(CK,JSON.stringify(st)); }catch(e){} }
+  new ResizeObserver(function(){ if(card.classList.contains("on")&&card.style.width) saveCard(); }).observe(card);
+  card.addEventListener("pointerup",function(){ if(card.classList.contains("on")){ if(!card.style.width) card.style.width=card.offsetWidth+"px"; saveCard(); } });
+  function dragCard(){ var hd=card.querySelector("h3"); if(!hd) return;
+    hd.addEventListener("pointerdown",function(e){ if(e.button!==0) return; e.preventDefault();
+      var r=card.getBoundingClientRect(), pr=card.parentNode.getBoundingClientRect(), ox=e.clientX-r.left, oy=e.clientY-r.top;
+      card.style.left=(r.left-pr.left)+"px"; card.style.top=(r.top-pr.top)+"px"; card.style.right="auto"; hd.setPointerCapture(e.pointerId);
+      function mv(ev){ var x=ev.clientX-pr.left-ox, y=ev.clientY-pr.top-oy;
+        card.style.left=Math.max(0,Math.min(x,pr.width-card.offsetWidth))+"px"; card.style.top=Math.max(0,Math.min(y,pr.height-40))+"px"; }
+      function up(){ hd.removeEventListener("pointermove",mv); hd.removeEventListener("pointerup",up); saveCard(); }
+      hd.addEventListener("pointermove",mv); hd.addEventListener("pointerup",up); }); }
   function closeMob(){ selMob=null; card.classList.remove("on"); draw(); }
   document.addEventListener("keydown",function(e){ if(e.key==="Escape"&&selMob!=null) closeMob(); });
   function flyTo(x,y){ marker={x:x,y:y}; var s=Math.max(view.scale,2.4); view.scale=s; view.x=W/2-x*s; view.y=H/2-y*YR*s; draw(); }
