@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Карта ресурсов Arena2D</title>
+<title>Карта ресурсов и монстров Arena2D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -34,6 +34,8 @@
   .glabel.fold::before{content:"";width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid currentColor;transition:transform .15s}
   .glabel.fold[aria-expanded="false"]::before{transform:rotate(-90deg)}
   .glabel.fold:hover{color:var(--ink)}
+  .allbtn{margin-left:auto;font:600 10.5px var(--font);letter-spacing:.04em;text-transform:none;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+  .allbtn:hover{border-color:var(--accent)}
   .glabel{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
   .toggle{display:flex;align-items:center;gap:9px;cursor:pointer;font-size:13.5px;user-select:none}
   .toggle input{appearance:none;width:32px;height:18px;border-radius:9px;background:#b7a583;position:relative;cursor:pointer;flex:none;transition:.15s;border:1px solid var(--line)}
@@ -88,7 +90,7 @@
 
 <div class="app">
   <aside class="rail">
-    <div class="brand"><span class="sw">⚔</span> Карта ресурсов</div>
+    <div class="brand"><span class="sw">⚔</span> Карта ресурсов и монстров</div>
 
     <div class="group">
       <div class="glabel fold" role="button" tabindex="0" aria-expanded="true">Деревья</div>
@@ -458,6 +460,13 @@ window.RES={"bounds":{"maxX":2245,"maxY":2635},"water":[73,199,20,20,80,59,20,20
   function loop(){ if(marker&&!reduce) draw(); requestAnimationFrame(loop); }
   window.addEventListener("resize",resize);
   document.querySelectorAll(".glabel.fold").forEach(function(h){
+    var grp=h.parentNode, btn=document.createElement("button"); btn.type="button"; btn.className="allbtn";
+    function boxes(){ return grp.querySelectorAll('label.toggle input[type="checkbox"]'); }
+    function label(){ var b=boxes(), on=0; b.forEach(function(c){ if(c.checked) on++; }); btn.textContent=on<b.length?"Вкл. все":"Выкл. все"; btn.title=btn.textContent; }
+    btn.addEventListener("click",function(e){ e.stopPropagation(); var b=boxes(), any=false; b.forEach(function(c){ if(!c.checked) any=true; });
+      b.forEach(function(c){ if(c.checked!==any){ c.checked=any; c.dispatchEvent(new Event("change")); } }); label(); });
+    btn.addEventListener("keydown",function(e){ e.stopPropagation(); });
+    grp.addEventListener("change",label); h.append(btn); label();
     var key="arena_fold_"+h.textContent.trim();
     function set(open){ h.setAttribute("aria-expanded",open?"true":"false");
       for(var n=h.nextElementSibling;n;n=n.nextElementSibling) n.style.display=open?"":"none"; }
